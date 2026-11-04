@@ -10,19 +10,24 @@ public class ConsoleMenu {
     private final BusListStorage listStorage;
     private final BusMapStorage mapStorage;
     private final FileHandler fileHandler;
+    private final XmlHandler xmlHandler;
+    private final JsonHandler jsonHandler;
     private final Scanner scanner;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
 
-    public ConsoleMenu(BusListStorage listStorage, BusMapStorage mapStorage, FileHandler fileHandler) {
+    public ConsoleMenu(BusListStorage listStorage, BusMapStorage mapStorage,
+                       FileHandler fileHandler, XmlHandler xmlHandler, JsonHandler jsonHandler) {
         this.listStorage = listStorage;
         this.mapStorage = mapStorage;
         this.fileHandler = fileHandler;
+        this.xmlHandler = xmlHandler;
+        this.jsonHandler = jsonHandler;
         this.scanner = new Scanner(System.in);
         this.dateFormat.setLenient(false);
     }
 
     public void start() {
-        // Первоначальная загрузка данных из файла при запуске
+        // Первоначальная загрузка данных из txt-файла при запуске
         loadDataFromFile();
 
         boolean running = true;
@@ -45,6 +50,10 @@ public class ConsoleMenu {
                 case "6" -> sortMenu();
                 case "7" -> fileHandler.writeToFile(listStorage.getAll());
                 case "8" -> loadDataFromFile();
+                case "9" -> xmlHandler.writeToXml(listStorage.getAll());
+                case "10" -> replaceStoragesData(xmlHandler.readFromXml());
+                case "11" -> jsonHandler.writeToJson(listStorage.getAll());
+                case "12" -> replaceStoragesData(jsonHandler.readFromJson());
                 case "0" -> {
                     running = false;
                     System.out.println("Работа программы завершена.");
@@ -56,15 +65,19 @@ public class ConsoleMenu {
 
     private void printMenu() {
         System.out.println("\n=== ФАБРИКА ПО ИЗГОТОВЛЕНИЮ АВТОБУСОВ ===");
-        System.out.println("1. Показать все автобусы");
-        System.out.println("2. Показать все автобусы");
-        System.out.println("3. Добавить новый автобус");
-        System.out.println("4. Редактировать автобус по ID");
-        System.out.println("5. Удалить автобус по ID");
-        System.out.println("6. Сортировка списка");
-        System.out.println("7. Сохранить данные в файл (.txt)");
-        System.out.println("8. Перезагрузить данные из файла (.txt)");
-        System.out.println("0. Выход");
+        System.out.println("1.  Показать все автобусы (List + Iterator)");
+        System.out.println("2.  Показать все автобусы (SortedMap + Iterator)");
+        System.out.println("3.  Добавить новый автобус");
+        System.out.println("4.  Редактировать автобус по ID");
+        System.out.println("5.  Удалить автобус по ID");
+        System.out.println("6.  Сортировка списка (Comparator + Lambda)");
+        System.out.println("7.  Сохранить данные в TXT (.txt)");
+        System.out.println("8.  Загрузить данные из TXT (.txt)");
+        System.out.println("9.  Сохранить данные в XML (.xml)");
+        System.out.println("10. Загрузить данные из XML (.xml)");
+        System.out.println("11. Сохранить данные в JSON (.json)");
+        System.out.println("12. Загрузить данные из JSON (.json)");
+        System.out.println("0.  Выход");
         System.out.print("Выберите действие: ");
     }
 
@@ -76,7 +89,21 @@ public class ConsoleMenu {
             listStorage.add(bus);
             mapStorage.add(bus);
         }
-        System.out.println("Загружено корректных записей: " + loaded.size());
+        System.out.println("Загружено корректных записей из TXT: " + loaded.size());
+    }
+
+    private void replaceStoragesData(List<Bus> buses) {
+        if (buses.isEmpty()) {
+            System.out.println("Список загруженных данных пуст. Текущие данные в памяти не изменены.");
+            return;
+        }
+        listStorage.clear();
+        mapStorage.clear();
+        for (Bus bus : buses) {
+            listStorage.add(bus);
+            mapStorage.add(bus);
+        }
+        System.out.println("Успешно загружено корректных записей: " + buses.size());
     }
 
     private void addBusFromConsole() {
@@ -90,7 +117,7 @@ public class ConsoleMenu {
         Bus bus = readBusFields(id);
         listStorage.add(bus);
         mapStorage.add(bus);
-        fileHandler.writeToFile(listStorage.getAll()); // Обновляем файл
+        fileHandler.writeToFile(listStorage.getAll());
         System.out.println("Автобус успешно добавлен!");
     }
 
@@ -105,7 +132,7 @@ public class ConsoleMenu {
         Bus updatedBus = readBusFields(id);
         listStorage.update(id, updatedBus);
         mapStorage.update(id, updatedBus);
-        fileHandler.writeToFile(listStorage.getAll()); // Обновляем файл
+        fileHandler.writeToFile(listStorage.getAll());
         System.out.println("Данные автобуса обновлены!");
     }
 
@@ -116,7 +143,7 @@ public class ConsoleMenu {
         boolean removedMap = mapStorage.delete(id);
 
         if (removedList && removedMap) {
-            fileHandler.writeToFile(listStorage.getAll()); // Обновляем файл
+            fileHandler.writeToFile(listStorage.getAll());
             System.out.println("Автобус с ID " + id + " удалён.");
         } else {
             System.out.println("Автобус с ID " + id + " не найден.");

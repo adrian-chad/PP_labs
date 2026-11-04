@@ -5,8 +5,10 @@ public class Main {
         BusListStorage listStorage = new BusListStorage();
         BusMapStorage mapStorage = new BusMapStorage();
         FileHandler fileHandler = new FileHandler("buses.txt", "errors.log");
+        XmlHandler xmlHandler = new XmlHandler("buses.xml");
+        JsonHandler jsonHandler = new JsonHandler("buses.json");
 
-        ConsoleMenu menu = new ConsoleMenu(listStorage, mapStorage, fileHandler);
+        ConsoleMenu menu = new ConsoleMenu(listStorage, mapStorage, fileHandler, xmlHandler, jsonHandler);
         menu.start();
     }
 }
