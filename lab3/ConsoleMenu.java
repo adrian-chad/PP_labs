@@ -15,6 +15,9 @@ public class ConsoleMenu {
     private final Scanner scanner;
     private final SimpleDateFormat dateFormat = new SimpleDateFormat("dd.MM.yyyy");
 
+    // MD5-хэш пароля по умолчанию ("admin")
+    private static final String ADMIN_PASSWORD_MD5 = CryptoHandler.hashPasswordMD5("admin");
+
     public ConsoleMenu(BusListStorage listStorage, BusMapStorage mapStorage,
                        FileHandler fileHandler, XmlHandler xmlHandler, JsonHandler jsonHandler) {
         this.listStorage = listStorage;
@@ -27,7 +30,11 @@ public class ConsoleMenu {
     }
 
     public void start() {
-        // Первоначальная загрузка данных из txt-файла при запуске
+        if (!authenticate()) {
+            System.out.println("Доступ запрещён. Программа завершена.");
+            return;
+        }
+
         loadDataFromFile();
 
         boolean running = true;
@@ -54,6 +61,9 @@ public class ConsoleMenu {
                 case "10" -> replaceStoragesData(xmlHandler.readFromXml());
                 case "11" -> jsonHandler.writeToJson(listStorage.getAll());
                 case "12" -> replaceStoragesData(jsonHandler.readFromJson());
+                case "13" -> encryptDataMenu();
+                case "14" -> decryptDataMenu();
+                case "15" -> archiveDataMenu();
                 case "0" -> {
                     running = false;
                     System.out.println("Работа программы завершена.");
@@ -61,6 +71,24 @@ public class ConsoleMenu {
                 default -> System.out.println("Неверный пункт меню. Попробуйте снова.");
             }
         }
+    }
+
+    private boolean authenticate() {
+        System.out.println("=== АВТОРИЗАЦИЯ (MD5) ===");
+        System.out.println("Хэш эталонного пароля (admin): " + ADMIN_PASSWORD_MD5);
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            System.out.print("Введите пароль (попытка " + attempt + " из 3): ");
+            String input = scanner.nextLine();
+            String inputHash = CryptoHandler.hashPasswordMD5(input);
+            System.out.println("MD5 введённого пароля: " + inputHash);
+
+            if (CryptoHandler.verifyPassword(input, ADMIN_PASSWORD_MD5)) {
+                System.out.println("Авторизация успешна!\n");
+                return true;
+            }
+            System.out.println("Неверный пароль.");
+        }
+        return false;
     }
 
     private void printMenu() {
@@ -77,8 +105,40 @@ public class ConsoleMenu {
         System.out.println("10. Загрузить данные из XML (.xml)");
         System.out.println("11. Сохранить данные в JSON (.json)");
         System.out.println("12. Загрузить данные из JSON (.json)");
+        System.out.println("13. Зашифровать файл данных (AES с ключом)");
+        System.out.println("14. Расшифровать файл данных (AES с ключом)");
+        System.out.println("15. Архивировать файлы данных (ZIP и JAR)");
         System.out.println("0.  Выход");
         System.out.print("Выберите действие: ");
+    }
+
+    private void encryptDataMenu() {
+        System.out.print("Введите секретный ключ для шифрования (AES): ");
+        String key = scanner.nextLine();
+        try {
+            fileHandler.writeToFile(listStorage.getAll());
+            CryptoHandler.encryptFile("buses.txt", "buses.enc", key);
+            System.out.println("Файл buses.txt успешно зашифрован в buses.enc!");
+        } catch (Exception e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
+    private void decryptDataMenu() {
+        System.out.print("Введите секретный ключ для расшифровки (AES): ");
+        String key = scanner.nextLine();
+        try {
+            CryptoHandler.decryptFile("buses.enc", "buses_decrypted.txt", key);
+            System.out.println("Файл buses.enc успешно расшифрован в buses_decrypted.txt!");
+        } catch (Exception e) {
+            System.err.println(e.getMessage());
+        }
+    }
+
+    private void archiveDataMenu() {
+        List<String> filesToArchive = List.of("buses.txt", "buses.xml", "buses.json");
+        ArchiveHandler.packToZip(filesToArchive, "buses_backup.zip");
+        ArchiveHandler.packToJar(filesToArchive, "buses_backup.jar");
     }
 
     private void loadDataFromFile() {
@@ -194,7 +254,6 @@ public class ConsoleMenu {
             }
         }
     }
-
     private double readPositiveDouble(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -207,7 +266,6 @@ public class ConsoleMenu {
             }
         }
     }
-
     private String readNonEmptyString(String prompt) {
         while (true) {
             System.out.print(prompt);
@@ -216,7 +274,6 @@ public class ConsoleMenu {
             System.out.println("Строка не должна быть пустой или содержать символ ';'.");
         }
     }
-
     private Date readValidDate(String prompt) {
         while (true) {
             System.out.print(prompt);
